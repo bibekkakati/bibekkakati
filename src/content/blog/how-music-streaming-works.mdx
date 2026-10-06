@@ -1,0 +1,64 @@
+---
+title: "How Music Streaming Actually Works"
+publishedAt: "2026-10-06"
+updatedAt: "2026-10-06"
+author: "Bibek Kakati"
+summary: "A technical breakdown on how audio processing, transcoding and HTTP live streaming works using ffmpeg and ffprobe."
+image: ""
+---
+
+Have you ever wondered how platforms like Spotify or Apple Music deliver audio instantly without making you download massive files?
+
+While building my self-hosted music platform, [music.cloud](https://github.com/bibekkakati/music.cloud), I had to engineer this process from scratch. Here is a clear, technical look at how modern audio streaming operates under the hood, using real-world streaming architecture.
+
+---
+
+### 1. The Processing Pipeline: Transcoding and Segmentation
+
+You cannot stream a raw, uncompressed audio file smoothly over an unpredictable cellular network. The audio must be processed first.
+
+When a song is uploaded, a media tool called **FFmpeg** processes it in two steps:
+
+- **Multi-Bitrate Transcoding:** The system converts the raw audio into several different quality levels (bitrates). For example, it creates a 160kbps (low data) version, a 256kbps version, and a 320kbps (high fidelity) version.
+- **Segmentation:** FFmpeg splits each of these versions into tiny, sequential files (usually `.ts` or `.m4s` segments) that are exactly **8 to 10 seconds** long.
+
+Finally, the system generates text-based index files called manifests (`.m3u8`).
+
+- The **master.m3u8** lists all the available bitrates.
+- The **playlist.m3u8** lists the exact order and duration of every 10-second segment for a specific bitrate.
+
+All of these files are uploaded to cloud object storage (like AWS S3 or Cloudflare R2).
+
+### 2. Client-Side Playback: HTTP Live Streaming (HLS)
+
+Your web browser or mobile app uses a protocol called **HLS** to read these files and play the music.
+
+- **Reading the Index:** When you hit play, the audio player downloads the `master.m3u8` file to see what qualities are available.
+- **Adaptive Bitrate (ABR):** The player actively monitors your network speed. If you are on fast Wi-Fi, it requests the high-quality 320kbps segments. If your connection drops to 3G, the player reads the manifest and instantly switches to requesting 160kbps segments for the next chunk, preventing the audio from buffering.
+
+### 3. Optimization: Zero-Latency and Bandwidth Saving
+
+Streaming platforms use specific configurations to make playback feel instantaneous and save server costs.
+
+- **Fast Starts:** During the FFmpeg processing phase, the very first segment of the audio file is intentionally encoded to be shorter, just **4 to 6 seconds**. Because this file size is incredibly small, the player can download it and start the music in milliseconds.
+- **Progressive Loading:** If a user skips a song after 30 seconds, downloading the entire 4-minute file upfront wastes massive amounts of bandwidth. Instead, the player downloads the first 3 segments and waits. As the user reaches segment 3, the player requests segment 5 (the $x+2$ position). It only fetches data if the user is actually listening.
+
+### 4. Edge Caching: Server-Level Speed
+
+Fetching thousands of 10-second audio segments directly from a central storage bucket (like S3) for every listener would overload the server and cause delays for users far away.
+
+To solve this, streaming platforms use **Edge Workers** (like Cloudflare Workers).
+
+- **Example:** If your main database is in New York, but a user in Delhi requests a song, the edge worker in Delhi fetches the segments once and caches them locally. When a second user in Delhi requests the same song, the files are served instantly from the local Delhi cache rather than crossing the globe again.
+
+### 5. Security: Protecting the Audio Files
+
+If the direct links to these storage buckets were public, anyone could write a script to download the entire music library for free.
+
+To secure the streams, platforms use **Short-Lived Tokens**.
+
+- **Example:** When you press play, the API server generates a temporary cryptographic token (like an HMAC-SHA256 JWT) valid for only a few hours. When your player requests an audio segment, it sends this token to the Edge Worker. The worker validates the token's math on the spot. If it is valid, the audio segment is delivered; if it is missing or expired, the request is denied.
+
+---
+
+By combining multi-bitrate segmentation, dynamic HLS playback, and edge caching, streaming platforms ensure high-fidelity audio never skips a beat. You can explore the actual code for this architecture in the [music.cloud](https://github.com/bibekkakati/music.cloud) repository.

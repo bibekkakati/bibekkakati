@@ -309,18 +309,22 @@ export const DATA = {
             ],
         },
         {
-            title: "Multi-Client Trading Execution Platform",
+            title: "Music Cloud - Private Music Streaming Platform",
             active: true,
             description: [
-                "Developed a multi-client trading execution platform that automated batch order placement across brokerage accounts through a centralized interface.",
-                "Built secure backend services and trading integrations to support reliable, high-volume order execution workflows.",
+                "Music Cloud is a high-fidelity, self-hosted private music streaming platform and automated audio transcode pipeline.",
+                "It features an asynchronous FastAPI API server using FFmpeg for multi-bitrate HLS packaging, a client application, and a globally distributed Cloudflare Edge Worker delivering protected audio streams and assets directly from Cloudflare R2 object storage.",
             ],
             technologies: [
-                "Firebase",
-                "Node.js",
-                "Websocket",
-                "Realtime",
-                "Stock Market",
+                "Python",
+                "Fast API",
+                "PostgreSQL",
+                "BullMQ",
+                "React.js",
+                "React Native",
+                "Cloudflare Workers",
+                "S3 Compatible Storage",
+                "FFmpeg & FFprobe",
             ],
             links: [
                 {
@@ -330,7 +334,7 @@ export const DATA = {
                 },
                 {
                     type: "Source",
-                    href: "",
+                    href: "https://github.com/bibekkakati/music.cloud",
                     icon: <Icons.github className="size-3" />,
                 },
             ],
