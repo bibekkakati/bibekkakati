@@ -232,6 +232,14 @@ export const DATA = {
     ],
     education: [
         {
+            school: "Birla Institute of Technology and Science, Pilani",
+            href: "https://bits-pilani.ac.in",
+            degree: "M.Sc. in Computer Science & Artificial Intelligence",
+            logoUrl: "/logos/bits-pilani-logo.jpeg",
+            start: "2027",
+            end: "2029",
+        },
+        {
             school: "Indira Gandhi National Open University",
             href: "https://ignou.ac.in",
             degree: "Bachelors of Computer Applications",
